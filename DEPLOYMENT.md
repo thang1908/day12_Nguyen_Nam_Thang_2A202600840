@@ -68,7 +68,6 @@ Replace `YOUR_SECRET_KEY` with the real Railway `AGENT_API_KEY` before testing.
 curl https://agent-production-c184.up.railway.app/health
 ```
 
-Expected:
 ```json
 {"status":"ok"}
 ```
@@ -78,7 +77,6 @@ Expected:
 curl https://agent-production-c184.up.railway.app/ready
 ```
 
-Expected:
 ```json
 {"ready":true}
 ```
@@ -90,7 +88,7 @@ curl -X POST https://agent-production-c184.up.railway.app/ask \
   -d '{"question":"Hello"}'
 ```
 
-Expected: `401 Unauthorized`
+`401 Unauthorized`
 
 ### API Test With Authentication
 ```bash
@@ -100,7 +98,7 @@ curl -X POST https://agent-production-c184.up.railway.app/ask \
   -d '{"question":"What is deployment?"}'
 ```
 
-Expected: `200 OK` with an answer.
+`200 OK` with an answer.
 
 ### Metrics With Authentication
 ```bash
@@ -108,7 +106,7 @@ curl https://agent-production-c184.up.railway.app/metrics \
   -H "X-API-Key: YOUR_SECRET_KEY"
 ```
 
-Expected: `200 OK` with uptime, request count, error count, and budget metrics.
+`200 OK` with uptime, request count, error count, and budget metrics.
 
 ### Rate Limit Test
 ```bash
@@ -121,13 +119,12 @@ for i in {1..25}; do
 done
 ```
 
-Expected: eventually returns `429 Too Many Requests`.
+eventually returns `429 Too Many Requests`.
 
 ## Screenshots
-- TODO: `screenshots/railway-dashboard.png`
-- TODO: `screenshots/service-running.png`
-- TODO: `screenshots/health-check.png`
-- TODO: `screenshots/api-test.png`
+-`screenshots/service-running.png`
+-`screenshots/health-check.png`
+-`screenshots/api-test.png`
 
 ## Pre-Submission Notes
 - `.env.local` is local only and must not be committed.
