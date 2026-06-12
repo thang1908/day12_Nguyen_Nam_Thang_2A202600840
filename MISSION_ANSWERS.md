@@ -3,196 +3,674 @@
 ## Part 1: Localhost vs Production
 
 ### Exercise 1.1: Anti-patterns found
-1. Hardcoded `OPENAI_API_KEY` and `DATABASE_URL` in code. If the repo is pushed to GitHub, secrets are exposed.
-2. No environment-based configuration. Values like `DEBUG`, `MAX_TOKENS`, host, and port are fixed in source code.
-3. Debug logging uses `print()` and logs sensitive data, including the API key.
-4. No `/health` endpoint, so a cloud platform cannot detect whether the app is alive.
-5. The server binds to `localhost`, which only works on the developer machine and not inside a public container.
-6. The port is hardcoded to `8000`, while platforms like Railway inject the port via the `PORT` environment variable.
-7. `reload=True` is enabled, which is useful for local development but not safe for production.
-8. No graceful shutdown handler, so in-flight requests may be interrupted when the platform stops the container.
+Trong `01-localhost-vs-production/develop/app.py`, các anti-pattern chính là:
+
+1. Hardcode `OPENAI_API_KEY` trong source code:
+   ```python
+   OPENAI_API_KEY = "sk-hardcoded-fake-key-never-do-this"
+   ```
+2. Hardcode `DATABASE_URL` kèm username/password:
+   ```python
+   DATABASE_URL = "postgresql://admin:password123@localhost:5432/mydb"
+   ```
+3. Không có config management, các giá trị như `DEBUG=True`, `MAX_TOKENS=500` nằm trực tiếp trong code.
+4. Log bằng `print()` thay vì structured logging.
+5. Log cả secret ra terminal:
+   ```python
+   print(f"[DEBUG] Using key: {OPENAI_API_KEY}")
+   ```
+6. Không có `/health`, nên cloud platform không biết service còn sống hay không.
+7. Bind server vào `localhost`, không nhận traffic từ ngoài container.
+8. Hardcode port `8000`, không đọc từ biến môi trường `PORT`.
+9. Bật `reload=True`, phù hợp local development nhưng không nên dùng production.
+10. Không có graceful shutdown/lifespan để xử lý khi platform gửi `SIGTERM`.
 
 ### Exercise 1.3: Comparison table
-| Feature | Basic | Advanced | Why Important? |
-|---------|-------|----------|----------------|
-| Config | Hardcoded values | Environment variables | Allows the same image to run in local, staging, and production. |
-| Secrets | Secrets in source code | Secrets read from env vars | Prevents leaking credentials in Git or logs. |
-| Host binding | `localhost` | `0.0.0.0` | Containers must listen on all interfaces to receive external traffic. |
-| Port | Fixed `8000` | `PORT` from env | Cloud platforms provide dynamic ports. |
-| Health check | Missing | `/health` endpoint | Platform can restart unhealthy containers. |
-| Readiness | Missing | `/ready` endpoint | Load balancer can route only to ready instances. |
-| Logging | `print()` | Structured JSON logging | Easier to search, parse, and alert from logs. |
-| Shutdown | No handling | SIGTERM/lifespan handling | Lets the app finish work before stopping. |
-| Debug mode | Always enabled | Controlled by `DEBUG` | Avoids development behavior in production. |
+
+| Feature | Develop | Production | Why Important? |
+|---------|---------|------------|----------------|
+| Config | Hardcoded trong `app.py` | Đọc từ env qua `config.py` | Một image có thể chạy ở local/staging/production mà không sửa code. |
+| Secrets | API key, DB password nằm trong code | Secret lấy từ env vars | Tránh lộ secret khi push GitHub hoặc log. |
+| Host | `localhost` | `0.0.0.0` | Container cần listen trên mọi interface để nhận traffic bên ngoài. |
+| Port | Cố định `8000` | `PORT` từ environment | Railway/Render inject port động. |
+| Debug | `reload=True`, `DEBUG=True` | `DEBUG` từ env | Production không nên bật reload/debug. |
+| Logging | `print()` | JSON structured logging | Dễ query trong log platform/monitoring. |
+| Health check | Không có | `GET /health` | Platform restart container nếu health check fail. |
+| Readiness check | Không có | `GET /ready` | Load balancer chỉ route traffic khi app sẵn sàng. |
+| Shutdown | Không xử lý | Lifespan + graceful shutdown | Giảm rủi ro mất request khi deploy/restart. |
+| Validation | Tự đọc JSON/string đơn giản | Có kiểm tra input và HTTP error rõ ràng | API trả lỗi đúng chuẩn, dễ debug. |
+
+### Exercise 1 Result From Code
+
+Bản production trong `01-localhost-vs-production/production` có các điểm production-ready:
+
+- `config.py` dùng `dataclass Settings` và `os.getenv`.
+- `OPENAI_API_KEY` optional, thiếu thì warning và dùng mock LLM.
+- `AGENT_API_KEY` bắt buộc nếu `ENVIRONMENT=production`.
+- `app.py` có `/health`, `/ready`, `/metrics`.
+- Logging dùng JSON format.
+- Có `lifespan()` để quản lý startup/shutdown.
+- Uvicorn dùng host/port từ config.
+
+Expected `/health` response shape:
+
+```json
+{
+  "status": "ok",
+  "uptime_seconds": 1.2,
+  "version": "1.0.0",
+  "environment": "development",
+  "timestamp": "..."
+}
+```
+
+Expected `/ready` response:
+
+```json
+{"ready": true}
+```
 
 ## Part 2: Docker
 
 ### Exercise 2.1: Dockerfile questions
-1. Base image: `python:3.11` in the basic Dockerfile.
-2. Working directory: `/app`.
-3. `COPY requirements.txt` is placed before copying app code so Docker can reuse the dependency install layer when only source code changes.
-4. `CMD` provides the default command for the container and can be overridden at runtime. `ENTRYPOINT` defines the main executable and is harder to override.
+
+Theo `02-docker/develop/Dockerfile`:
+
+1. Base image là `python:3.11`.
+2. Working directory là `/app`.
+3. `COPY requirements.txt` được đặt trước copy source code để tận dụng Docker layer cache. Khi chỉ sửa code, Docker không cần cài lại dependencies.
+4. `CMD` là command mặc định khi container chạy và có thể override bằng `docker run ... <command>`. `ENTRYPOINT` định nghĩa executable chính của container, thường dùng khi container luôn chạy một binary/script cố định.
+5. `EXPOSE 8000` chỉ là metadata/documentation cho port container, không tự publish port ra host. Muốn publish phải dùng `-p 8000:8000`.
+6. Bản develop copy `utils/mock_llm.py` vào image để app có mock LLM và không cần OpenAI API key.
 
 ### Exercise 2.3: Image size comparison
-- Develop: TODO: fill after running `docker images agent-develop`
-- Production: TODO: fill after running `docker images agent-production`
-- Difference: TODO: calculate after both image sizes are known
 
-Notes:
-- The production image is smaller because it uses `python:3.11-slim`.
-- It uses a multi-stage build: the builder stage installs/builds dependencies, while the runtime stage copies only the installed packages and app code.
-- The runtime stage also runs as a non-root user, which is safer for production.
+Kết luận từ Dockerfile:
+
+- Develop image: dùng `python:3.11` full image, nên lớn hơn rõ rệt.
+- Production image: dùng `python:3.11-slim` và multi-stage build, mục tiêu nhỏ hơn `500 MB`.
+- Difference: production nhỏ hơn vì runtime stage không giữ build context/toolchain đầy đủ.
+
+Command để lấy số chính xác:
+
+```bash
+docker build -f 02-docker/develop/Dockerfile -t agent-develop .
+docker build -f 02-docker/production/Dockerfile -t agent-production .
+docker images | grep agent
+```
+
+Kết quả cần điền sau khi chạy Docker:
+
+```text
+Develop: TODO: output from `docker images agent-develop`
+Production: TODO: output from `docker images agent-production`
+Difference: TODO: calculate after both sizes are known
+```
+
+Ghi chú: trong phiên làm việc này Docker API bị từ chối quyền truy cập, nên phần số MB thật cần chạy lại trên máy có Docker permission.
 
 ### Exercise 2.4: Docker Compose architecture
-Services:
-- `agent`: FastAPI production agent.
-- `redis`: shared storage/cache service for production-style architecture.
 
-Communication:
-- The agent reads `REDIS_URL` from environment variables.
-- Docker Compose creates an internal network so services can reach each other by service name, for example `redis://redis:6379/0`.
+Theo `02-docker/production/docker-compose.yml`, stack gồm:
+
+| Service | Vai trò |
+|---------|--------|
+| `agent` | FastAPI AI agent, chạy code production |
+| `redis` | Cache/session/rate limiting storage |
+| `qdrant` | Vector database cho RAG |
+| `nginx` | Reverse proxy và load balancer |
+
+Luồng traffic:
+
+```text
+Client
+  -> Nginx port 80/443
+  -> agent:8000
+  -> Redis / Qdrant qua Docker internal network
+```
+
+Nginx trong `02-docker/production/nginx/nginx.conf`:
+
+- Dùng upstream `agent_backend`.
+- Proxy toàn bộ request vào agent.
+- Thêm security headers.
+- Có rate limiting `10r/s` theo IP.
+- Route `/health` riêng và tắt access log cho health check.
+
+Expected local tests:
+
+```bash
+curl http://localhost/health
+```
+
+Expected:
+
+```json
+{"status":"ok"}
+```
+
+```bash
+curl -X POST http://localhost/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Explain microservices"}'
+```
+
+Expected: response JSON có field `answer`.
 
 ## Part 3: Cloud Deployment
 
 ### Exercise 3.1: Railway deployment
-- URL: TODO: paste Railway public URL here
-- Screenshot: TODO: add screenshot path, for example `screenshots/railway-dashboard.png`
 
-Steps used:
-1. Linked or initialized the Railway project.
-2. Created a Railway service for the agent.
-3. Set production environment variables in Railway.
-4. Deployed with `railway up`.
-5. Generated a public domain with `railway domain`.
+Theo `03-cloud-deployment/railway/app.py`, Railway demo có:
+
+- `GET /`
+- `GET /health`
+- `POST /ask`
+
+Railway-ready behavior:
+
+- App đọc port từ env:
+  ```python
+  port = int(os.getenv("PORT", 8000))
+  ```
+- Server bind `0.0.0.0`.
+- `/health` trả status, uptime, platform, timestamp.
+
+Railway URL:
+
+```text
+https://agent-production-c184.up.railway.app
+```
+
+Screenshot:
+
+```text
+TODO: screenshots/railway-dashboard.png
+```
+
+Expected health test:
+
+```bash
+curl https://agent-production-c184.up.railway.app/health
+```
+
+Expected response shape:
+
+```json
+{
+  "status": "ok",
+  "uptime_seconds": 1.0,
+  "platform": "Railway",
+  "timestamp": "..."
+}
+```
+
+Expected POST test:
+
+```bash
+curl -X POST https://agent-production-c184.up.railway.app/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Railway deployment là gì?"}'
+```
+
+Expected response shape:
+
+```json
+{
+  "question": "Railway deployment là gì?",
+  "answer": "...",
+  "platform": "Railway"
+}
+```
 
 ### Exercise 3.2: Railway vs Render config
+
 | Item | Railway | Render |
 |------|---------|--------|
-| Config file | `railway.toml` | `render.yaml` |
-| Build | Dockerfile or Railway builder | Blueprint from YAML |
-| Runtime port | Uses Railway-provided `PORT` env var | Uses service/env config |
-| Health check | `healthcheckPath = "/health"` | Health check path in service config |
-| Variables | Set in Railway dashboard or CLI | Set in Render dashboard/Blueprint |
+| Config file | `03-cloud-deployment/railway/railway.toml` | `03-cloud-deployment/render/render.yaml` |
+| Build mode | `builder = "NIXPACKS"` | `runtime: python`, `buildCommand` |
+| Start command | `uvicorn app:app --host 0.0.0.0 --port $PORT` | `uvicorn app:app --host 0.0.0.0 --port $PORT` |
+| Health check | `healthcheckPath = "/health"` | `healthCheckPath: /health` |
+| Env vars | Set bằng Railway Dashboard/CLI | Set trong Render dashboard hoặc YAML |
+| Auto deploy | Railway project/service deploy | `autoDeploy: true` khi push GitHub |
+| Extra services | Tạo service/addon riêng | `render.yaml` khai báo cả web service và Redis |
+
+Nhận xét:
+
+- Railway đơn giản hơn cho MVP/demo, ít YAML hơn.
+- Render Blueprint mô tả infrastructure rõ hơn trong `render.yaml`.
+- Cả hai đều cần app đọc `$PORT` từ environment.
 
 ## Part 4: API Security
 
-### Exercise 4.1: API key authentication
-The final app checks the `X-API-Key` header in `app/auth.py`.
+### Exercise 4.1: API Key authentication
 
-Behavior:
-- Missing key returns `401`.
-- Wrong key returns `401`.
-- Correct key allows the request.
+Trong `04-api-gateway/develop/app.py`:
 
-Key rotation:
-1. Generate a new secret value.
-2. Update `AGENT_API_KEY` in Railway/Render variables.
-3. Redeploy or restart the service.
-4. Update trusted clients to use the new key.
+- API key đọc từ env:
+  ```python
+  API_KEY = os.getenv("AGENT_API_KEY", "demo-key-change-in-production")
+  ```
+- Header cần gửi:
+  ```text
+  X-API-Key: <key>
+  ```
+- Endpoint public:
+  ```text
+  GET /
+  GET /health
+  ```
+- Endpoint protected:
+  ```text
+  POST /ask
+  ```
 
-Example tests:
+Expected tests:
+
+Không có key:
+
 ```bash
-# Missing key: expected 401
-curl -X POST https://TODO-your-domain/ask \
+curl -X POST http://localhost:8000/ask \
   -H "Content-Type: application/json" \
-  -d '{"question":"Hello"}'
+  -d '{"question":"hello"}'
+```
 
-# Correct key: expected 200
-curl -X POST https://TODO-your-domain/ask \
-  -H "X-API-Key: YOUR_KEY" \
+Expected:
+
+```json
+{
+  "detail": "Missing API key. Include header: X-API-Key: <your-key>"
+}
+```
+
+Sai key:
+
+```bash
+curl -X POST http://localhost:8000/ask \
+  -H "X-API-Key: wrong-key" \
   -H "Content-Type: application/json" \
-  -d '{"question":"Hello"}'
+  -d '{"question":"hello"}'
+```
+
+Expected:
+
+```json
+{"detail":"Invalid API key."}
+```
+
+Đúng key:
+
+```bash
+AGENT_API_KEY=my-secret-key python app.py
+
+curl -X POST http://localhost:8000/ask \
+  -H "X-API-Key: my-secret-key" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"hello"}'
+```
+
+Expected response shape:
+
+```json
+{
+  "question": "hello",
+  "answer": "..."
+}
 ```
 
 ### Exercise 4.2: JWT authentication
-JWT flow:
-1. User logs in with credentials.
-2. Server validates the user.
-3. Server signs a token using `JWT_SECRET`.
-4. Client sends `Authorization: Bearer <token>` on later requests.
-5. Server verifies signature and expiry before allowing access.
 
-The final Lab 06 app uses API key authentication for the deployed `/ask` endpoint because it is simpler and enough for this production agent exercise. The config still keeps `JWT_SECRET` as a production secret.
+Trong `04-api-gateway/production/auth.py`:
+
+- JWT dùng `HS256`.
+- Secret đọc từ env `JWT_SECRET`.
+- Token hết hạn sau `60` phút.
+- Demo users:
+  - `student / demo123`, role `user`
+  - `teacher / teach456`, role `admin`
+
+Lấy token:
+
+```bash
+curl -X POST http://localhost:8000/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"username":"student","password":"demo123"}'
+```
+
+Expected response shape:
+
+```json
+{
+  "access_token": "...",
+  "token_type": "bearer",
+  "expires_in_minutes": 60,
+  "hint": "Include in header: Authorization: Bearer ..."
+}
+```
+
+Dùng token gọi API:
+
+```bash
+TOKEN="<token_from_login>"
+
+curl -X POST http://localhost:8000/ask \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"what is docker?"}'
+```
+
+Expected response shape:
+
+```json
+{
+  "question": "what is docker?",
+  "answer": "...",
+  "usage": {
+    "requests_remaining": 9,
+    "budget_remaining_usd": 0.000123
+  }
+}
+```
+
+Không có token:
+
+```json
+{
+  "detail": "Authentication required. Include: Authorization: Bearer <token>"
+}
+```
 
 ### Exercise 4.3: Rate limiting
-Algorithm used: sliding window.
 
-How it works:
-1. Each API key has a deque of request timestamps.
-2. On every request, timestamps older than 60 seconds are removed.
-3. If the remaining count is greater than or equal to `RATE_LIMIT_PER_MINUTE`, the app returns `429`.
-4. Otherwise, the current timestamp is recorded and the request continues.
+Trong `04-api-gateway/production/rate_limiter.py`:
 
-Current implementation file: `06-lab-complete/app/rate_limiter.py`.
+- Algorithm: Sliding Window Counter.
+- User limit: `10 req/min`.
+- Admin limit: `100 req/min`.
+- Data structure: `dict[str, deque]`, mỗi user có một deque timestamps.
+- Khi vượt limit, app raise `HTTPException(429)`.
+
+Expected rate-limit test:
+
+```bash
+TOKEN="<student_token>"
+
+for i in $(seq 1 20); do
+  curl -s -X POST http://localhost:8000/ask \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"question":"what is docker?"}'
+  echo
+done
+```
+
+Expected behavior:
+
+- Requests `1-10`: pass.
+- Request `11+`: bị chặn `429 Too Many Requests`.
+
+Expected 429 response shape:
+
+```json
+{
+  "detail": {
+    "error": "Rate limit exceeded",
+    "limit": 10,
+    "window_seconds": 60,
+    "retry_after_seconds": 60
+  }
+}
+```
 
 ### Exercise 4.4: Cost guard implementation
-The app estimates cost from input/output token counts and records monthly spend in `06-lab-complete/app/cost_guard.py`.
 
-Approach:
-- Estimate input tokens from question length.
-- Estimate output tokens from answer length.
-- Convert token counts to USD using simple per-1K-token prices.
-- Compare accumulated monthly spend against `MONTHLY_BUDGET_USD`.
-- Return `503` if the budget is exhausted.
+Trong `04-api-gateway/production/cost_guard.py`:
 
-For a real multi-instance production system, the same logic should store usage in Redis or a database so all replicas share the same budget state.
+- Mục tiêu: tránh bill LLM tăng ngoài kiểm soát.
+- Mỗi user có daily budget mặc định `$1/day`.
+- Global budget mặc định `$10/day`.
+- Token price:
+  - Input: `$0.00015 / 1K tokens`
+  - Output: `$0.0006 / 1K tokens`
+- Usage lưu in-memory bằng `UsageRecord`.
+- `check_budget(user_id)` chạy trước khi gọi LLM.
+- `record_usage(user_id, input_tokens, output_tokens)` ghi nhận usage sau khi gọi LLM.
+
+Luồng bảo vệ trong `04-api-gateway/production/app.py`:
+
+```text
+Request
+  -> JWT verify
+  -> Role-based rate limit
+  -> Cost budget check
+  -> Mock LLM
+  -> Record usage
+  -> Response
+```
+
+Khi user vượt budget:
+
+```json
+{
+  "detail": {
+    "error": "Daily budget exceeded",
+    "used_usd": 1.0,
+    "budget_usd": 1.0,
+    "resets_at": "midnight UTC"
+  }
+}
+```
+
+Production note:
+
+- Code hiện tại dùng in-memory demo.
+- Nếu scale nhiều instance, usage/budget nên lưu vào Redis hoặc database.
 
 ## Part 5: Scaling & Reliability
 
 ### Exercise 5.1: Health checks
-Implemented endpoints:
-- `GET /health`: liveness probe, returns process status, version, environment, uptime, and checks.
-- `GET /ready`: readiness probe, returns `{"ready": true}` when the app has completed startup.
 
-### Exercise 5.2: Graceful shutdown
-The app uses FastAPI lifespan and a SIGTERM handler.
+Trong `05-scaling-reliability/develop/app.py`:
 
-Why it matters:
-- Cloud platforms send SIGTERM during redeploys or restarts.
-- The app should stop accepting new traffic and let in-flight work finish.
-- This avoids dropped requests and inconsistent state.
+- `GET /health`: liveness probe.
+- `GET /ready`: readiness probe.
+- `POST /ask`: chỉ xử lý nếu `_is_ready=True`.
 
-### Exercise 5.3: Stateless design
-The API does not keep conversation state in local memory for correctness. Request-specific state is passed in the request and response.
+`/health` kiểm tra:
 
-Current simple in-memory items:
-- Request counters for simple metrics.
-- Rate limit windows.
-- Cost tracking.
+- uptime
+- version
+- environment
+- timestamp
+- memory status nếu có `psutil`
 
-Production note:
-- These can move to Redis for true stateless horizontal scaling across multiple replicas.
+Expected `/health` response shape:
 
-### Exercise 5.4: Load balancing
-Local scaling command:
-```bash
-docker compose up --build --scale agent=3
+```json
+{
+  "status": "ok",
+  "uptime_seconds": 76.4,
+  "version": "1.0.0",
+  "environment": "development",
+  "timestamp": "...",
+  "checks": {
+    "memory": {
+      "status": "ok",
+      "used_percent": 76.5
+    }
+  }
+}
 ```
 
-Expected behavior:
-- Docker Compose starts multiple `agent` replicas.
-- A load balancer such as Nginx can distribute traffic across replicas.
-- If one replica fails, traffic can continue to healthy replicas.
+Expected `/ready` response:
+
+```json
+{
+  "ready": true,
+  "in_flight_requests": 0
+}
+```
+
+### Exercise 5.2: Graceful shutdown
+
+Trong `05-scaling-reliability/develop/app.py`:
+
+- `lifespan()` set `_is_ready=True` sau startup.
+- Khi shutdown, `_is_ready=False`.
+- Middleware `track_requests` tăng/giảm `_in_flight_requests`.
+- Shutdown chờ request đang xử lý hoàn thành tối đa `30` giây.
+- `handle_sigterm()` log signal, uvicorn tự trigger graceful shutdown.
+
+Flow:
+
+```text
+Platform sends SIGTERM
+  -> app logs signal
+  -> readiness becomes false
+  -> load balancer stops routing new traffic
+  -> app waits for in-flight requests
+  -> shutdown complete
+```
+
+Ý nghĩa:
+
+- Request đang chạy không bị cắt giữa chừng.
+- Deploy/restart an toàn hơn.
+- Load balancer biết khi nào ngừng gửi traffic mới.
+
+### Exercise 5.3: Stateless design
+
+Trong `05-scaling-reliability/production/app.py`:
+
+- Session không lưu trong memory của một instance duy nhất.
+- App ưu tiên dùng Redis:
+  ```python
+  REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+  _redis = redis.from_url(REDIS_URL, decode_responses=True)
+  ```
+- Nếu Redis available: `USE_REDIS=True`.
+- Nếu Redis không available: fallback in-memory và log cảnh báo không scalable.
+
+Các function chính:
+
+- `save_session(session_id, data, ttl_seconds=3600)`
+- `load_session(session_id)`
+- `append_to_history(session_id, role, content)`
+
+Vì sao cần Redis:
+
+```text
+Request 1 -> Instance A -> lưu history vào Redis
+Request 2 -> Instance B -> đọc lại history từ Redis
+```
+
+Nếu lưu memory local, request 2 vào instance khác sẽ mất session.
+
+### Exercise 5.4: Load balancing
+
+Trong `05-scaling-reliability/production/docker-compose.yml`:
+
+- `agent`: FastAPI app, có thể scale nhiều replicas.
+- `redis`: storage dùng chung.
+- `nginx`: load balancer port `8080:80`.
+
+Trong `nginx.conf`:
+
+- Upstream:
+  ```nginx
+  upstream agent_cluster {
+      server agent:8000;
+      keepalive 16;
+  }
+  ```
+- Docker Compose DNS `agent` round-robin tới các replicas.
+- Header `X-Served-By` giúp quan sát upstream instance.
+- `proxy_next_upstream` retry khi error/timeout/503.
+
+Command:
+
+```bash
+cd 05-scaling-reliability/production
+docker compose up --scale agent=3
+```
+
+Architecture:
+
+```text
+Client
+  -> Nginx localhost:8080
+  -> Agent replica 1 / 2 / 3
+  -> Redis
+```
 
 ### Exercise 5.5: Test stateless
-Expected test:
-1. Start multiple replicas.
-2. Send requests to the public endpoint.
-3. Stop one replica.
-4. Send another request.
-5. The request should still work because no required user session is stored only in one instance.
+
+Script: `05-scaling-reliability/production/test_stateless.py`.
+
+Test scenario:
+
+1. Tạo session mới bằng request đầu tiên.
+2. Gửi 5 câu hỏi liên tiếp với cùng `session_id`.
+3. Quan sát field `served_by` để biết request được xử lý bởi instance nào.
+4. Gọi `/chat/{session_id}/history`.
+5. Kiểm tra history vẫn đủ dù request có thể vào nhiều instance khác nhau.
+
+Expected result:
+
+```text
+Total requests: 5
+Instances used: {...}
+Session history preserved across all instances via Redis
+```
+
+Expected response shape từ `/chat`:
+
+```json
+{
+  "session_id": "...",
+  "question": "What is Docker?",
+  "answer": "...",
+  "turn": 1,
+  "served_by": "instance-xxxxxx",
+  "storage": "redis"
+}
+```
+
+Expected history response:
+
+```json
+{
+  "session_id": "...",
+  "messages": [
+    {"role": "user", "content": "..."},
+    {"role": "assistant", "content": "..."}
+  ],
+  "count": 10
+}
+```
 
 ## Final Project Summary
 
-The final `06-lab-complete` project includes:
+Final implementation nằm trong `06-lab-complete/`.
+
+Đã hoàn thành:
+
 - FastAPI production app.
-- Environment-based configuration.
+- Environment-based config.
 - API key authentication.
 - Rate limiting.
-- Cost guard.
+- Monthly cost guard.
+- Mock LLM.
 - Health and readiness probes.
+- Metrics endpoint.
 - Structured JSON logging.
 - Graceful shutdown.
 - Multi-stage Dockerfile.
 - Docker Compose stack.
 - Railway and Render deployment config.
+
+Production readiness checker:
+
+```text
+Result: 20/20 checks passed (100%)
+```

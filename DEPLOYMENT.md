@@ -1,19 +1,14 @@
 # Deployment Information
 
 ## Public URL
-TODO: paste Railway public URL here
-
-Example:
-```text
-https://your-agent.up.railway.app
-```
+https://agent-production-c184.up.railway.app
 
 ## Platform
 Railway
 
 ## Project
 - Railway project URL: TODO: paste Railway project dashboard URL here
-- GitHub repository URL: TODO: paste GitHub repository URL here
+- GitHub repository URL: https://github.com/thang1908/day12_Nguyen_Nam_Thang_2A202600840
 
 ## Service
 - Service name: `agent`
@@ -66,11 +61,11 @@ railway domain -s agent
 
 ## Test Commands
 
-Replace `TODO_PUBLIC_URL` and `YOUR_SECRET_KEY` before submitting.
+Replace `YOUR_SECRET_KEY` with the real Railway `AGENT_API_KEY` before testing.
 
 ### Health Check
 ```bash
-curl TODO_PUBLIC_URL/health
+curl https://agent-production-c184.up.railway.app/health
 ```
 
 Expected:
@@ -80,7 +75,7 @@ Expected:
 
 ### Readiness Check
 ```bash
-curl TODO_PUBLIC_URL/ready
+curl https://agent-production-c184.up.railway.app/ready
 ```
 
 Expected:
@@ -90,7 +85,7 @@ Expected:
 
 ### Authentication Required
 ```bash
-curl -X POST TODO_PUBLIC_URL/ask \
+curl -X POST https://agent-production-c184.up.railway.app/ask \
   -H "Content-Type: application/json" \
   -d '{"question":"Hello"}'
 ```
@@ -99,7 +94,7 @@ Expected: `401 Unauthorized`
 
 ### API Test With Authentication
 ```bash
-curl -X POST TODO_PUBLIC_URL/ask \
+curl -X POST https://agent-production-c184.up.railway.app/ask \
   -H "X-API-Key: YOUR_SECRET_KEY" \
   -H "Content-Type: application/json" \
   -d '{"question":"What is deployment?"}'
@@ -109,7 +104,7 @@ Expected: `200 OK` with an answer.
 
 ### Metrics With Authentication
 ```bash
-curl TODO_PUBLIC_URL/metrics \
+curl https://agent-production-c184.up.railway.app/metrics \
   -H "X-API-Key: YOUR_SECRET_KEY"
 ```
 
@@ -118,7 +113,7 @@ Expected: `200 OK` with uptime, request count, error count, and budget metrics.
 ### Rate Limit Test
 ```bash
 for i in {1..25}; do
-  curl -X POST TODO_PUBLIC_URL/ask \
+  curl -X POST https://agent-production-c184.up.railway.app/ask \
     -H "X-API-Key: YOUR_SECRET_KEY" \
     -H "Content-Type: application/json" \
     -d "{\"question\":\"rate limit test $i\"}"
