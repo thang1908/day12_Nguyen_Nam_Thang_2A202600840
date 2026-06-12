@@ -7,7 +7,7 @@ https://agent-production-c184.up.railway.app
 Railway
 
 ## Project
-- Railway project URL: TODO: paste Railway project dashboard URL here
+- Railway project URL: https://railway.com/project/7880b1c2-b013-460d-b94e-325337d119a5
 - GitHub repository URL: https://github.com/thang1908/day12_Nguyen_Nam_Thang_2A202600840
 
 ## Service
@@ -133,4 +133,4 @@ Expected: eventually returns `429 Too Many Requests`.
 - `.env.local` is local only and must not be committed.
 - Secrets are stored in Railway variables.
 - Public URL must be tested before submission.
-- Replace all `TODO` values before submitting.
+- Add screenshot files before submitting.

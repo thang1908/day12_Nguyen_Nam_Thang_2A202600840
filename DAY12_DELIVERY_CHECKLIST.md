@@ -1,471 +1,218 @@
-# Day 12 Delivery Report
+#  Delivery Checklist — Day 12 Lab Submission
 
-> **Student Name:** Nguyễn Nam Thắng  
-> **Student ID:** 2A202600840  
-> **Date:** 2026-06-12  
-> **GitHub Repository:** https://github.com/thang1908/day12_Nguyen_Nam_Thang_2A202600840  
-> **Public Deploy URL:** https://agent-production-c184.up.railway.app  
+> **Student Name:** _________________________  
+> **Student ID:** _________________________  
+> **Date:** _________________________
 
 ---
 
-## Submission Structure
+##  Submission Requirements
 
-Bài nộp được chia thành 3 phần:
+Submit a **GitHub repository** containing:
 
-1. **Phần 1 - Mission Answers:** chạy và quan sát các lab `01` đến `05`, sau đó ghi kết quả vào `MISSION_ANSWERS.md`.
-2. **Phần 2 - Final Source Code:** hoàn thiện project production-ready ở `06-lab-complete/`.
-3. **Phần 3 - Deployment Result:** sau khi Lab 06 chạy thành công và deploy lên Railway, điền public URL, test commands, screenshots vào `DEPLOYMENT.md`.
+### 1. Mission Answers (40 points)
+
+Create a file `MISSION_ANSWERS.md` with your answers to all exercises:
+
+```markdown
+# Day 12 Lab - Mission Answers
+
+## Part 1: Localhost vs Production
+
+### Exercise 1.1: Anti-patterns found
+1. [Your answer]
+2. [Your answer]
+...
+
+### Exercise 1.3: Comparison table
+| Feature | Develop | Production | Why Important? |
+|---------|---------|------------|----------------|
+| Config  | ...     | ...        | ...            |
+...
+
+## Part 2: Docker
+
+### Exercise 2.1: Dockerfile questions
+1. Base image: [Your answer]
+2. Working directory: [Your answer]
+...
+
+### Exercise 2.3: Image size comparison
+- Develop: [X] MB
+- Production: [Y] MB
+- Difference: [Z]%
+
+## Part 3: Cloud Deployment
+
+### Exercise 3.1: Railway deployment
+- URL: https://your-app.railway.app
+- Screenshot: [Link to screenshot in repo]
+
+## Part 4: API Security
+
+### Exercise 4.1-4.3: Test results
+[Paste your test outputs]
+
+### Exercise 4.4: Cost guard implementation
+[Explain your approach]
+
+## Part 5: Scaling & Reliability
+
+### Exercise 5.1-5.5: Implementation notes
+[Your explanations and test results]
+```
 
 ---
 
-## Part 1 - Run Labs 01 To 05 And Record Results
+### 2. Full Source Code - Lab 06 Complete (60 points)
 
-Status: **Prepared**
+Your final production-ready agent with all files:
 
-Answer file:
-
-```text
-MISSION_ANSWERS.md
 ```
-
-Mục tiêu phần này là chạy từng lab nhỏ để lấy kết quả, sau đó ghi câu trả lời, output, nhận xét vào `MISSION_ANSWERS.md`.
-
-### Lab 01 - Localhost Vs Production
-
-Folder:
-
-```text
-01-localhost-vs-production/
-```
-
-Việc cần làm:
-
-- Chạy bản `develop`.
-- Đọc code và tìm anti-patterns.
-- Chạy bản `production`.
-- So sánh basic vs production.
-- Ghi kết quả vào `MISSION_ANSWERS.md`.
-
-Các mục cần ghi:
-
-- Anti-patterns tìm được trong bản local/develop.
-- Bảng so sánh config, secret, logging, health check, shutdown, port.
-- Kết quả test `/ask`, `/health`, `/ready` nếu có.
-
-Lệnh tham khảo:
-
-```bash
-cd 01-localhost-vs-production/develop
-pip install -r requirements.txt
-python app.py
-```
-
-```bash
-cd ../production
-cp .env.example .env
-pip install -r requirements.txt
-python app.py
-```
-
-### Lab 02 - Docker
-
-Folder:
-
-```text
-02-docker/
-```
-
-Việc cần làm:
-
-- Build image develop.
-- Build image production.
-- So sánh image size.
-- Đọc Dockerfile để trả lời câu hỏi về base image, working directory, Docker layer cache, CMD vs ENTRYPOINT.
-- Ghi kết quả vào `MISSION_ANSWERS.md`.
-
-Lệnh tham khảo từ root repo:
-
-```bash
-docker build -f 02-docker/develop/Dockerfile -t agent-develop .
-docker build -f 02-docker/production/Dockerfile -t agent-production .
-docker images | grep agent
-```
-
-Các mục cần ghi:
-
-```text
-Develop image size: TODO
-Production image size: TODO
-Difference: TODO
-```
-
-### Lab 03 - Cloud Deployment
-
-Folder:
-
-```text
-03-cloud-deployment/
-```
-
-Việc cần làm:
-
-- Chạy/deploy bản Railway demo.
-- Test public endpoint nếu deploy riêng phần này.
-- So sánh `railway.toml` và `render.yaml`.
-- Ghi kết quả vào `MISSION_ANSWERS.md`.
-
-POST endpoint của Railway demo:
-
-```bash
-curl -X POST https://agent-production-c184.up.railway.app/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question":"Railway deployment là gì?"}'
-```
-
-Các mục cần ghi:
-
-- Railway demo URL nếu có.
-- Output của `/health`.
-- Output của `/ask`.
-- Nhận xét khác nhau giữa Railway và Render.
-
-### Lab 04 - API Security
-
-Folder:
-
-```text
-04-api-gateway/
-```
-
-Việc cần làm:
-
-- Test request không có API key hoặc token.
-- Test request có API key hoặc token hợp lệ.
-- Quan sát lỗi `401`.
-- Test rate limit để thấy lỗi `429`.
-- Đọc cost guard và ghi cách hoạt động.
-
-Các mục cần ghi:
-
-- Output khi thiếu auth.
-- Output khi auth đúng.
-- Output khi hit rate limit.
-- Giải thích API key/JWT/rate limit/cost guard.
-
-### Lab 05 - Scaling And Reliability
-
-Folder:
-
-```text
-05-scaling-reliability/
-```
-
-Việc cần làm:
-
-- Test `/health`.
-- Test `/ready`.
-- Quan sát graceful shutdown.
-- Chạy scale nhiều instance nếu lab có Docker Compose/Nginx.
-- Ghi nhận xét về stateless design và load balancing.
-
-Các mục cần ghi:
-
-- Output health/readiness.
-- Ghi chú graceful shutdown.
-- Ghi chú scale/load balancing.
-- Ghi chú vì sao state nên để Redis/database thay vì memory.
-
-### Part 1 Checklist
-
-- [x] `MISSION_ANSWERS.md` đã được tạo
-- [x] Lab 01 results filled from code analysis
-- [ ] Lab 02 image sizes filled after Docker build
-- [x] Lab 03 Railway/Render notes filled from code analysis
-- [x] Lab 04 security test outputs filled from code analysis
-- [x] Lab 05 scaling/reliability notes filled from code analysis
-
----
-
-## Part 2 - Lab 06 Complete Source Code
-
-Status: **Completed**
-
-Final project folder:
-
-```text
-06-lab-complete/
-```
-
-Đây là phần source code chính để chấm 60 điểm. Project đã được tách module theo cấu trúc chuẩn:
-
-```text
-06-lab-complete/
+your-repo/
 ├── app/
-│   ├── main.py              # Main FastAPI application
-│   ├── config.py            # Configuration from environment variables
-│   ├── auth.py              # API key authentication
+│   ├── main.py              # Main application
+│   ├── config.py            # Configuration
+│   ├── auth.py              # Authentication
 │   ├── rate_limiter.py      # Rate limiting
 │   └── cost_guard.py        # Cost protection
 ├── utils/
-│   ├── __init__.py
-│   └── mock_llm.py          # Mock LLM
-├── Dockerfile               # Multi-stage Docker build
-├── docker-compose.yml       # Local stack
+│   └── mock_llm.py          # Mock LLM (provided)
+├── Dockerfile               # Multi-stage build
+├── docker-compose.yml       # Full stack
 ├── requirements.txt         # Dependencies
 ├── .env.example             # Environment template
 ├── .dockerignore            # Docker ignore
-├── railway.toml             # Railway config
-├── render.yaml              # Render config
-├── README.md                # Setup instructions
-└── check_production_ready.py
+├── railway.toml             # Railway config (or render.yaml)
+└── README.md                # Setup instructions
 ```
 
-### Lab 06 Features
-
-| Requirement | Status | File / Endpoint |
-|-------------|--------|-----------------|
-| FastAPI app | Done | `app/main.py` |
-| Environment config | Done | `app/config.py` |
-| API key authentication | Done | `app/auth.py` |
-| Rate limiting | Done | `app/rate_limiter.py` |
-| Cost guard | Done | `app/cost_guard.py` |
-| Mock LLM | Done | `utils/mock_llm.py` |
-| Health check | Done | `GET /health` |
-| Readiness check | Done | `GET /ready` |
-| Metrics | Done | `GET /metrics` |
-| Dockerfile multi-stage | Done | `Dockerfile` |
-| Railway config | Done | `railway.toml` |
-| Render config | Done | `render.yaml` |
-
-### Lab 06 Local Test
-
-Run:
-
-```bash
-cd 06-lab-complete
-docker compose up --build
-```
-
-Health check:
-
-```bash
-curl http://localhost:8000/health
-```
-
-Readiness:
-
-```bash
-curl http://localhost:8000/ready
-```
-
-Ask endpoint:
-
-```bash
-curl -X POST http://localhost:8000/ask \
-  -H "X-API-Key: dev-key-change-me-in-production" \
-  -H "Content-Type: application/json" \
-  -d '{"question":"Deployment là gì?"}'
-```
-
-Production readiness check:
-
-```bash
-cd 06-lab-complete
-python3 check_production_ready.py
-```
-
-Latest result:
-
-```text
-Result: 20/20 checks passed (100%)
-```
-
-### Part 2 Checklist
-
-- [x] Source code exists in `06-lab-complete/`
-- [x] `app/main.py` is the main app
-- [x] `app/config.py` handles environment config
-- [x] `app/auth.py` handles authentication
-- [x] `app/rate_limiter.py` handles rate limiting
-- [x] `app/cost_guard.py` handles cost protection
-- [x] `utils/mock_llm.py` exists
-- [x] Dockerfile exists
-- [x] docker-compose.yml exists
-- [x] railway.toml exists
-- [x] render.yaml exists
-- [x] check script passes 20/20
+**Requirements:**
+-  All code runs without errors
+-  Multi-stage Dockerfile (image < 500 MB)
+-  API key authentication
+-  Rate limiting (10 req/min)
+-  Cost guard ($10/month)
+-  Health + readiness checks
+-  Graceful shutdown
+-  Stateless design (Redis)
+-  No hardcoded secrets
 
 ---
 
-## Part 3 - Deployment Result After Lab 06 Succeeds
+### 3. Service Domain Link
 
-Status: **Waiting for final Railway URL**
+Create a file `DEPLOYMENT.md` with your deployed service information:
 
-Deployment file:
+```markdown
+# Deployment Information
 
-```text
-DEPLOYMENT.md
-```
+## Public URL
+https://your-agent.railway.app
 
-Phần này chỉ điền sau khi Lab 06 deploy thành công lên Railway.
+## Platform
+Railway / Render / Cloud Run
 
-### Railway Project
+## Test Commands
 
-Railway project dashboard:
-
-```text
-TODO: paste Railway project link
-```
-
-Public service URL:
-
-```text
-https://agent-production-c184.up.railway.app
-```
-
-GitHub repository:
-
-```text
-https://github.com/thang1908/day12_Nguyen_Nam_Thang_2A202600840
-```
-
-### Railway Deploy Commands
-
-Run from `06-lab-complete/`:
-
+### Health Check
 ```bash
-railway link -p 7880b1c2-b013-460d-b94e-325337d119a5
-railway add --service agent
-railway variables set ENVIRONMENT=production -s agent
-railway variables set DEBUG=false -s agent
-railway variables set AGENT_API_KEY=YOUR_SECRET_KEY -s agent
-railway variables set JWT_SECRET=YOUR_JWT_SECRET -s agent
-railway variables set ALLOWED_ORIGINS='*' -s agent
-railway variables set RATE_LIMIT_PER_MINUTE=10 -s agent
-railway variables set MONTHLY_BUDGET_USD=10.0 -s agent
-railway up -s agent
-railway domain -s agent
+curl https://your-agent.railway.app/health
+# Expected: {"status": "ok"}
 ```
 
-Do not manually set `PORT=8000` on Railway. Railway injects `PORT` automatically.
-
-### Required Deployment Tests
-
-Set:
-
+### API Test (with authentication)
 ```bash
-PUBLIC_URL="https://agent-production-c184.up.railway.app"
-API_KEY="YOUR_SECRET_KEY"
-```
-
-Health:
-
-```bash
-curl "$PUBLIC_URL/health"
-```
-
-Ready:
-
-```bash
-curl "$PUBLIC_URL/ready"
-```
-
-Auth should fail:
-
-```bash
-curl -X POST "$PUBLIC_URL/ask" \
+curl -X POST https://your-agent.railway.app/ask \
+  -H "X-API-Key: YOUR_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"question":"Hello"}'
+  -d '{"user_id": "test", "question": "Hello"}'
 ```
 
-Expected:
+## Environment Variables Set
+- PORT
+- REDIS_URL
+- AGENT_API_KEY
+- LOG_LEVEL
 
-```text
-401 Unauthorized
+## Screenshots
+- [Deployment dashboard](screenshots/dashboard.png)
+- [Service running](screenshots/running.png)
+- [Test results](screenshots/test.png)
 ```
 
-Auth should pass:
+##  Pre-Submission Checklist
+
+- [ ] Repository is public (or instructor has access)
+- [ ] `MISSION_ANSWERS.md` completed with all exercises
+- [ ] `DEPLOYMENT.md` has working public URL
+- [ ] All source code in `app/` directory
+- [ ] `README.md` has clear setup instructions
+- [ ] No `.env` file committed (only `.env.example`)
+- [ ] No hardcoded secrets in code
+- [ ] Public URL is accessible and working
+- [ ] Screenshots included in `screenshots/` folder
+- [ ] Repository has clear commit history
+
+---
+
+##  Self-Test
+
+Before submitting, verify your deployment:
 
 ```bash
-curl -X POST "$PUBLIC_URL/ask" \
-  -H "X-API-Key: $API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"question":"Deployment là gì?"}'
-```
+# 1. Health check
+curl https://your-app.railway.app/health
 
-Expected:
+# 2. Authentication required
+curl https://your-app.railway.app/ask
+# Should return 401
 
-```text
-200 OK
-```
+# 3. With API key works
+curl -H "X-API-Key: YOUR_KEY" https://your-app.railway.app/ask \
+  -X POST -d '{"user_id":"test","question":"Hello"}'
+# Should return 200
 
-Rate limit:
-
-```bash
-for i in {1..15}; do
-  curl -X POST "$PUBLIC_URL/ask" \
-    -H "X-API-Key: $API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"question\":\"rate limit test $i\"}"
-  echo
+# 4. Rate limiting
+for i in {1..15}; do 
+  curl -H "X-API-Key: YOUR_KEY" https://your-app.railway.app/ask \
+    -X POST -d '{"user_id":"test","question":"test"}'; 
 done
+# Should eventually return 429
 ```
-
-Expected:
-
-```text
-Eventually returns 429 Too Many Requests
-```
-
-### Screenshots To Add
-
-Put screenshots in:
-
-```text
-screenshots/
-```
-
-Required screenshots:
-
-- [ ] `screenshots/railway-dashboard.png`
-- [ ] `screenshots/service-running.png`
-- [ ] `screenshots/health-check.png`
-- [ ] `screenshots/api-test.png`
-
-### Part 3 Checklist
-
-- [ ] Railway deploy succeeds
-- [x] Public URL created
-- [ ] `/health` works
-- [ ] `/ready` works
-- [ ] `/ask` without API key returns `401`
-- [ ] `/ask` with API key returns `200`
-- [ ] Rate limit returns `429`
-- [ ] Screenshots added
-- [ ] `DEPLOYMENT.md` updated with final links
-- [x] `MISSION_ANSWERS.md` updated with deploy URL
 
 ---
 
-## Final Pre-Submission Checklist
+##  Submission
 
-- [x] Student name and ID filled
-- [x] GitHub repository exists
-- [x] Lab 06 source code is included as normal files, not a submodule
-- [x] `MISSION_ANSWERS.md` exists
-- [x] `DEPLOYMENT.md` exists
-- [x] `06-lab-complete/check_production_ready.py` passes 20/20
-- [x] Lab 01-05 code-analysis results filled into `MISSION_ANSWERS.md`
-- [x] Railway public URL filled
-- [ ] Screenshots added
-- [x] Final commit pushed to GitHub
+**Submit your GitHub repository URL:**
+
+```
+https://github.com/your-username/day12-agent-deployment
+```
+
+**Deadline:** 17/4/2026
 
 ---
 
-## Final Submission
+##  Quick Tips
 
-Submit this repository:
+1.  Test your public URL from a different device
+2.  Make sure repository is public or instructor has access
+3.  Include screenshots of working deployment
+4.  Write clear commit messages
+5.  Test all commands in DEPLOYMENT.md work
+6.  No secrets in code or commit history
 
-```text
-https://github.com/thang1908/day12_Nguyen_Nam_Thang_2A202600840
-```
+---
+
+##  Need Help?
+
+- Check [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+- Review [CODE_LAB.md](CODE_LAB.md)
+- Ask in office hours
+- Post in discussion forum
+
+---
+
+**Good luck! **

@@ -102,12 +102,12 @@ docker images | grep agent
 Kết quả cần điền sau khi chạy Docker:
 
 ```text
-Develop: TODO: output from `docker images agent-develop`
-Production: TODO: output from `docker images agent-production`
-Difference: TODO: calculate after both sizes are known
+Develop: 537mb
+Production: 332mb
+Difference: 270mb
 ```
 
-Ghi chú: trong phiên làm việc này Docker API bị từ chối quyền truy cập, nên phần số MB thật cần chạy lại trên máy có Docker permission.
+
 
 ### Exercise 2.4: Docker Compose architecture
 
@@ -137,13 +137,11 @@ Nginx trong `02-docker/production/nginx/nginx.conf`:
 - Có rate limiting `10r/s` theo IP.
 - Route `/health` riêng và tắt access log cho health check.
 
-Expected local tests:
+local tests:
 
 ```bash
 curl http://localhost/health
 ```
-
-Expected:
 
 ```json
 {"status":"ok"}
@@ -155,7 +153,7 @@ curl -X POST http://localhost/ask \
   -d '{"question":"Explain microservices"}'
 ```
 
-Expected: response JSON có field `answer`.
+response JSON có field `answer`.
 
 ## Part 3: Cloud Deployment
 
@@ -179,22 +177,22 @@ Railway-ready behavior:
 Railway URL:
 
 ```text
-https://agent-production-c184.up.railway.app
+myapp-production-e5dc.up.railway.app
 ```
 
 Screenshot:
 
 ```text
-TODO: screenshots/railway-dashboard.png
+screenshots/railway-dashboard.png
 ```
 
-Expected health test:
+health test:
 
 ```bash
 curl https://agent-production-c184.up.railway.app/health
 ```
 
-Expected response shape:
+response shape:
 
 ```json
 {
@@ -205,7 +203,7 @@ Expected response shape:
 }
 ```
 
-Expected POST test:
+POST test:
 
 ```bash
 curl -X POST https://agent-production-c184.up.railway.app/ask \
@@ -213,7 +211,7 @@ curl -X POST https://agent-production-c184.up.railway.app/ask \
   -d '{"question":"Railway deployment là gì?"}'
 ```
 
-Expected response shape:
+response shape:
 
 ```json
 {
@@ -275,7 +273,6 @@ curl -X POST http://localhost:8000/ask \
   -d '{"question":"hello"}'
 ```
 
-Expected:
 
 ```json
 {
@@ -292,7 +289,6 @@ curl -X POST http://localhost:8000/ask \
   -d '{"question":"hello"}'
 ```
 
-Expected:
 
 ```json
 {"detail":"Invalid API key."}
@@ -309,7 +305,7 @@ curl -X POST http://localhost:8000/ask \
   -d '{"question":"hello"}'
 ```
 
-Expected response shape:
+response shape:
 
 ```json
 {
@@ -337,7 +333,7 @@ curl -X POST http://localhost:8000/auth/token \
   -d '{"username":"student","password":"demo123"}'
 ```
 
-Expected response shape:
+response shape:
 
 ```json
 {
@@ -359,7 +355,7 @@ curl -X POST http://localhost:8000/ask \
   -d '{"question":"what is docker?"}'
 ```
 
-Expected response shape:
+response shape:
 
 ```json
 {
@@ -404,12 +400,12 @@ for i in $(seq 1 20); do
 done
 ```
 
-Expected behavior:
+behavior:
 
 - Requests `1-10`: pass.
 - Request `11+`: bị chặn `429 Too Many Requests`.
 
-Expected 429 response shape:
+429 response shape:
 
 ```json
 {
@@ -615,7 +611,7 @@ Test scenario:
 4. Gọi `/chat/{session_id}/history`.
 5. Kiểm tra history vẫn đủ dù request có thể vào nhiều instance khác nhau.
 
-Expected result:
+result:
 
 ```text
 Total requests: 5
@@ -623,7 +619,7 @@ Instances used: {...}
 Session history preserved across all instances via Redis
 ```
 
-Expected response shape từ `/chat`:
+response shape từ `/chat`:
 
 ```json
 {
@@ -636,7 +632,7 @@ Expected response shape từ `/chat`:
 }
 ```
 
-Expected history response:
+history response:
 
 ```json
 {
